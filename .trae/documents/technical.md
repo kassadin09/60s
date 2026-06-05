@@ -1,4 +1,4 @@
-# 60s API 文档网站 - 技术架构文档
+# 60s 新闻资讯聚合平台 - 技术架构文档
 
 ## 1. 架构设计
 
@@ -6,18 +6,25 @@
 graph TB
     subgraph Client["前端 (React)"]
         UI[用户界面]
-        State[状态管理]
-        Router[路由管理]
+        Store[状态管理]
+        API[API调用]
     end
     
-    subgraph Data["数据层"]
-        API[API配置数据]
-        Docs[文档内容]
+    subgraph Backend["后端API"]
+        60s[60s API]
+        weibo[微博]
+        zhihu[知乎]
+        douyin[抖音]
+        baidu[百度]
     end
     
-    UI --> State
-    State --> Router
-    Router --> API
+    UI --> Store
+    Store --> API
+    API --> 60s
+    API --> weibo
+    API --> zhihu
+    API --> douyin
+    API --> baidu
 ```
 
 ## 2. 技术选型
@@ -33,81 +40,58 @@ graph TB
 
 | 路由 | 页面 | 描述 |
 |------|------|------|
-| `/` | HomePage | 首页，展示分类导航和热门API |
-| `/docs/:category/:apiId` | DocPage | API详情页 |
+| `/` | HomePage | 首页，聚合所有平台热门资讯 |
+| `/platform/:platform` | PlatformPage | 单一平台热门资讯 |
 
-## 4. 页面结构
+## 4. 数据结构
 
-### 4.1 首页组件结构
-
-```
-src/pages/HomePage.tsx
-├── Header (搜索框 + Logo)
-├── Sidebar (分类导航)
-└── Content
-    ├── HeroSection (欢迎语)
-    ├── CategoryGrid (分类卡片)
-    └── PopularApis (热门API列表)
-```
-
-### 4.2 详情页组件结构
-
-```
-src/pages/DocPage.tsx
-├── Sidebar (API列表导航)
-└── Content
-    ├── ApiHeader (API名称 + 描述)
-    ├── EndpointInfo (请求方法 + URL)
-    ├── ParamsTable (参数说明)
-    ├── ResponseExample (响应示例)
-    └── TryItPanel (在线试用)
-```
-
-## 5. 数据结构
-
-### 5.1 API配置类型
+### 4.1 资讯项
 
 ```typescript
-interface ApiEndpoint {
+interface NewsItem {
   id: string;
-  name: string;
-  category: string;
-  description: string;
-  method: 'GET' | 'POST';
-  path: string;
-  params?: ApiParam[];
-  responseExample?: object;
-}
-
-interface ApiParam {
-  name: string;
-  type: string;
-  required: boolean;
-  description: string;
-  default?: string;
+  title: string;
+  hot?: string | number;
+  url: string;
+  source: string;
+  rank?: number;
+  time?: string;
+  extra?: Record<string, any>;
 }
 ```
 
-## 6. 目录结构
+### 4.2 平台配置
+
+```typescript
+interface Platform {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  apiPath: string;
+}
+```
+
+## 5. 目录结构
 
 ```
 src/
 ├── components/
-│   ├── Layout/
-│   ├── Sidebar/
-│   ├── ApiCard/
-│   ├── ParamsTable/
-│   ├── ResponseExample/
-│   └── TryItPanel/
+│   ├── Sidebar.tsx       # 侧边栏导航
+│   ├── NewsCard.tsx      # 资讯卡片
+│   ├── PlatformBadge.tsx  # 平台标签
+│   └── NewsList.tsx      # 资讯列表
 ├── pages/
-│   ├── HomePage.tsx
-│   └── DocPage.tsx
+│   ├── HomePage.tsx      # 首页
+│   └── PlatformPage.tsx  # 平台页
+├── hooks/
+│   └── useNews.ts        # 获取新闻数据
 ├── data/
-│   └── apis.ts       # API配置数据
+│   └── platforms.ts      # 平台配置
 ├── store/
-│   └── useStore.ts   # Zustand状态
+│   └── useStore.ts       # 状态管理
 ├── types/
-│   └── index.ts      # 类型定义
+│   └── index.ts          # 类型定义
 ├── App.tsx
 └── main.tsx
 ```
